@@ -484,6 +484,28 @@
     .scgp-body{border-left:0;padding-left:0}
     .give .scgp h3{font-size:28px}
     @media(max-width:600px){ .give .scgp h3{font-size:23px} }
+
+    /* ===== 24 Dec: easier to fill ===== */
+    .err{margin:2px 0 0;font-size:13px;line-height:1.35;font-weight:500;color:var(--red)}
+    .give .err{color:#fff;background:rgba(171,69,49,.7);border-radius:6px;padding:4px 8px;margin-top:6px}
+    .cause{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:center} .cause .err{grid-column:1 / -1;margin:0}
+    @media(max-width:600px){ .cause{grid-template-columns:minmax(0,1fr) 142px} }
+    .chips .err{flex:1 0 100%;margin:0}
+    .choice + .err{margin-top:8px}
+    .give .scgp .all-note{margin:8px 0 0 34px;font-size:13.5px;line-height:1.4;color:var(--mist);font-weight:500}
+    .all-note[hidden]{display:none}
+    .give .in:disabled{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff}
+    .give .in:disabled::placeholder{color:#fff;opacity:1}
+    .give .chip:disabled{opacity:.4;cursor:not-allowed}
+    .sum-rows li.gift small{color:var(--red);opacity:.9}
+    @media(min-width:1200px){ .grid2.grid4.bankgrid{grid-template-columns:repeat(3,1fr)} }
+    /* phone: shorter image so the first field is closer */
+    @media(max-width:619px){ .pane-in{min-height:min(76vw,330px);background-position:center 50%, center} }
+    /* Footer sketch: further right, and never over the white card above it */
+    .foot-art{min-height:78px}
+    .foot-art img{right:calc(-1 * clamp(22px,3vw,48px) - 84px)}
+    @media(max-width:991px){ .foot-art img{right:-70px} }
+    @media(max-width:700px){ .foot-art{min-height:0} .foot-art img{right:-48px;bottom:-36px} }
   </style>
 </head>
 <body>
@@ -534,7 +556,7 @@
         <div class="f"><label for="email">Email <span class="star">*</span></label>
           <input class="in ic ic-mail" type="email" id="email" name="email" autocomplete="email" placeholder="name@iitk.ac.in" required></div>
         <div class="f"><label for="mobile">Mobile Number <span class="star">*</span></label>
-          <input class="in ic ic-phone" type="tel" id="mobile" name="mobile" maxlength="10" inputmode="numeric" autocomplete="tel-national" placeholder="10 digit mobile" required></div>
+          <input class="in ic ic-phone" type="tel" id="mobile" name="mobile" maxlength="16" inputmode="numeric" autocomplete="tel-national" placeholder="10 digit mobile" required></div>
       </div>
     </section>
 
@@ -578,6 +600,7 @@
           <input type="checkbox" id="allToScgp" name="allToScgp">
           <span>I agree to contribute all the remaining caution deposit, after deducting all applicable fines and penalties, towards the Senior Class Gift Programme (SCGP).</span>
         </label>
+        <p class="all-note" id="allNote" role="status" hidden></p>
         </div>
       </div>
 
@@ -603,7 +626,7 @@
 
     <section class="step">
       <h2><span class="n">4</span>Student Bank Details <small>(For Refund Processing)</small></h2>
-      <div class="grid2 grid4">
+      <div class="grid2 grid4 bankgrid">
         <div class="f wide"><label for="accountHolderName">Account Holder Name <span class="star">*</span></label>
           <input class="in up ic ic-user" type="text" id="accountHolderName" name="accountHolderName" placeholder="Enter Name" required></div>
         <div class="f wide"><label for="bankName">Bank Name <span class="star">*</span></label>
@@ -674,10 +697,12 @@
           <option value="49">VIJAYA BANK</option>
           <option value="50">YES BANK</option>
           </select></div>
-        <div class="f wide"><label for="accountNumber">Account Number <span class="star">*</span></label>
-          <input class="in ic ic-card" type="text" inputmode="numeric" id="accountNumber" name="accountNumber" maxlength="20" autocomplete="off" placeholder="Enter Account Number" required></div>
         <div class="f wide"><label for="ifscCode">IFSC Code <span class="star">*</span></label>
-          <input class="in up ic ic-bank" type="text" id="ifscCode" name="ifscCode" maxlength="11" autocomplete="off" placeholder="Enter IFSC Code" required></div>
+          <input class="in up ic ic-bank" type="text" id="ifscCode" name="ifscCode" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SBIN0001234" required></div>
+        <div class="f wide"><label for="accountNumber">Account Number <span class="star">*</span></label>
+          <input class="in ic ic-card" type="text" inputmode="numeric" id="accountNumber" name="accountNumber" maxlength="26" autocomplete="off" placeholder="Enter Account Number" required></div>
+        <div class="f wide"><label for="accountNumber2">Confirm Account Number <span class="star">*</span></label>
+          <input class="in ic ic-card" type="text" inputmode="numeric" id="accountNumber2" maxlength="26" autocomplete="off" placeholder="Enter Account Number again" required></div>
       </div>
 
       <div class="review"><div class="slip" data-slip></div></div>
@@ -723,7 +748,19 @@ const alumniChoice = () => (document.querySelector('input[name="isActive"]:check
 const alumniFee  = () => alumniChoice() === "Y" ? ALUMNI_FEE : 0;
 const remaining  = () => INITIAL_AMOUNT - alumniFee();              // what can be given or refunded
 const typedTotal = () => donationFields().reduce((t, f) => t + (Number(f.value) || 0), 0);
-const donationTotal = () => $("allToScgp").checked ? remaining() : typedTotal();
+const otherFields = () => donationFields().filter(f => f.id !== "don_scgp");
+const otherTotal = () => otherFields().reduce((t, f) => t + (Number(f.value) || 0), 0);
+/* Tick box = "whatever is left goes to the Senior Class Gift".
+   The other purposes stay open; SCGP gets the amount left after them. */
+const allScgp = () => Math.max(0, remaining() - otherTotal());
+const scgpGift = () => $("allToScgp").checked ? allScgp() : (Number($("don_scgp").value) || 0);
+const donationTotal = () => $("allToScgp").checked ? otherTotal() + allScgp() : typedTotal();
+const giftLines = () => {
+  const lines = otherFields().filter(f => Number(f.value) > 0).map(f => [f.dataset.head, Number(f.value)]);
+  if ($("allToScgp").checked) lines.unshift(["Senior Class Gift, all remaining", allScgp()]);
+  else if (scgpGift() > 0) lines.unshift([$("don_scgp").dataset.head, scgpGift()]);
+  return lines;
+};
 const refundToYou = () => Math.max(0, remaining() - donationTotal());     // never below zero
 
 /* The refund slip (side pane on desktop, above the button on phones) */
@@ -731,13 +768,8 @@ function slipHTML() {
   const all = $("allToScgp").checked, fee = alumniFee();
   let rows = '<li><span>Security deposit</span><span>' + inr(INITIAL_AMOUNT) + '</span></li>' +
              '<li><span>Alumni membership</span><span>' + (fee ? "\u2212 " + inr(fee) : inr(0)) + '</span></li>';
-  if (all) {
-    rows += '<li><span>Senior Class Gift, all remaining</span><span>\u2212 ' + inr(remaining()) + '</span></li>';
-  } else {
-    const given = donationFields().filter(f => Number(f.value) > 0);
-    rows += '<li><span>Your gifts</span><span>' + (given.length ? "\u2212 " + inr(typedTotal()) : inr(0)) + '</span></li>';
-    given.forEach(f => { rows += '<li class="sub"><span>' + f.dataset.head + '</span><span>' + inr(f.value) + '</span></li>'; });
-  }
+  rows += '<li><span>Your gifts</span><span>' + (donationTotal() ? "\u2212 " + inr(donationTotal()) : inr(0)) + '</span></li>';
+  giftLines().forEach(g => { rows += '<li class="sub"><span>' + g[0] + '</span><span>' + inr(g[1]) + '</span></li>'; });
   return '<div class="slip-h">Your refund</div><ul class="slip-rows">' + rows + '</ul>' +
     '<div class="slip-total"><span>Refund to you</span><strong>' + inr(refundToYou()) + '</strong></div>' +
     '<p class="slip-note">' + (all ? 'The gift is whatever remains after fines and penalties. ' : '') +
@@ -750,7 +782,7 @@ function renderRing() {
   $("sumRows").innerHTML =
     '<li><span>Total Security Deposit</span><b>' + inr(INITIAL_AMOUNT) + '</b></li>' +
     '<li><span>Alumni Membership Deduction<small>(' + (choice ? "You selected: " + (choice === "Y" ? "Yes" : "No") : "Not selected yet") + ')</small></span><b>' + (fee ? "\u2212 " + inr(fee) : inr(0)) + '</b></li>' +
-    '<li class="gift"><span>Your Gift to IIT Kanpur</span><b>' + (gifts ? "\u2212 " + inr(gifts) : inr(0)) + '</b></li>';
+    '<li class="gift"><span>Your Gift to IIT Kanpur' + (scgpGift() > 0 && otherTotal() > 0 ? '<small>(Senior Class Gift ' + inr(scgpGift()) + ' + Other Purpose ' + inr(otherTotal()) + ')</small>' : '') + '</span><b>' + (gifts ? "\u2212 " + inr(gifts) : inr(0)) + '</b></li>';
   $("ringFinal").textContent = inr(back);
   $("sumFormula").textContent = inr(INITIAL_AMOUNT) + " \u2212 " + inr(fee) + " \u2212 " + inr(gifts) + " = " + inr(back);
   $("ringNote").textContent = "Shown for reference. The DOSA office reviews every refund and takes action as required.";
@@ -774,9 +806,14 @@ function refresh() {
   $("dockSum").textContent = inr(donationTotal());
   $("dockFinal").textContent = inr(refundToYou());
   $("allBox").classList.toggle("on", all);
-  $("othersBlock").classList.toggle("off", all);
-  donationFields().forEach(f => { f.disabled = all; });
-  $("don_scgp").placeholder = all ? "All remaining deposit" : "Custom amount";
+  $("othersBlock").classList.remove("off");
+  otherFields().forEach(f => { f.disabled = false; });          // other purposes always stay open
+  $("don_scgp").disabled = all;                                  // SCGP amount is worked out for you
+  $("don_scgp").placeholder = all ? "All remaining: " + inr(allScgp()) : "Custom amount";
+  $("allNote").hidden = !all;
+  $("allNote").textContent = allScgp() > 0
+    ? inr(allScgp()) + " will go to the Senior Class Gift Programme." + (otherTotal() > 0 ? " Your other gifts stay as entered." : " You can still give to the purposes below.")
+    : "Your other gifts already use the full " + inr(remaining()) + ", so nothing is left for the Senior Class Gift Programme.";
   document.querySelectorAll(".chip").forEach(c => {
     c.disabled = all;
     const on = !all && Number($("don_scgp").value) === Number(c.dataset.amt);
@@ -784,17 +821,29 @@ function refresh() {
   });
 }
 
+/* Show a problem right under the field it belongs to (no pop-up boxes) */
+function errHost(el) { return el.closest(".f, .cause, .amt") || el; }
+function clearErr(el) {
+  el.classList.remove("is-invalid"); el.removeAttribute("aria-invalid");
+  const h = errHost(el), m = h.matches(".f, .cause") ? h.querySelector(":scope > .err") : (h.nextElementSibling && h.nextElementSibling.classList.contains("err") ? h.nextElementSibling : null);
+  if (m) m.remove();
+}
+function showErr(el, msg) {
+  clearErr(el);
+  el.classList.add("is-invalid"); el.setAttribute("aria-invalid", "true");
+  const m = document.createElement("p"); m.className = "err"; m.setAttribute("role", "alert"); m.textContent = msg;
+  const h = errHost(el);
+  if (h.matches(".f, .cause")) h.appendChild(m); else h.insertAdjacentElement("afterend", m);
+}
 function fail(msg, el) {
-  alert(msg);
-  if (el) {
-    el.classList.add("is-invalid");
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    const target = el.matches("input,select,button") ? el : el.querySelector("input");
-    setTimeout(() => target && target.focus({ preventScroll: true }), 300);
-    const clear = () => el.classList.remove("is-invalid");
-    el.addEventListener("input", clear, { once: true });
-    el.addEventListener("change", clear, { once: true });
-  }
+  if (!el) { toast(msg); return false; }
+  showErr(el, msg);
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const target = el.matches("input,select,button") ? el : el.querySelector("input");
+  setTimeout(() => target && target.focus({ preventScroll: true }), 300);
+  const clear = () => clearErr(el);
+  el.addEventListener("input", clear, { once: true });
+  el.addEventListener("change", clear, { once: true });
   return false;
 }
 
@@ -803,12 +852,12 @@ function checkDonation(f) {
   const v = Number(f.value);
   if (f.value.trim() !== "" && (!(v > 0) || v < MIN_DONATION)) {
     f.value = ""; refresh();
-    alert("The minimum gift is " + inr(MIN_DONATION) + ". Enter " + inr(MIN_DONATION) + " or more.");
+    toast("The minimum gift is " + inr(MIN_DONATION) + ". Enter " + inr(MIN_DONATION) + " or more.");
     return;
   }
   if (typedTotal() > remaining()) {
     f.value = ""; refresh();
-    alert("Your gifts cannot be more than your refundable amount (" + inr(remaining()) + ").");
+    toast("Your gifts cannot be more than your refundable amount (" + inr(remaining()) + ").");
     return;
   }
   refresh();
@@ -839,40 +888,64 @@ document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () =
   checkDonation(f);
 }));
 $("allToScgp").addEventListener("change", () => {
-  if ($("allToScgp").checked) donationFields().forEach(f => { f.value = ""; });
+  if ($("allToScgp").checked) $("don_scgp").value = "";   // only the SCGP box; other purposes keep their amounts
   refresh();
 });
 document.querySelectorAll('input[name="isActive"]').forEach(r => r.addEventListener("change", () => {
   $("alumniChoice").classList.remove("is-invalid");
-  if (!$("allToScgp").checked && typedTotal() > remaining()) {
+  if (typedTotal() > remaining()) {
     donationFields().forEach(f => { f.value = ""; });
-    alert("Your gifts were more than the amount left after the alumni membership fee (" + inr(remaining()) + "), so they have been cleared. Please enter them again.");
+    toast("Your gifts were more than the amount left after the alumni membership fee (" + inr(remaining()) + "), so they have been cleared. Please enter them again.");
   }
   refresh();
 }));
 
+const RULES = {
+  rollNo:   v => v === "" ? "Enter your roll number." : "",
+  studentName: v => v === "" ? "Enter your name." : "",
+  email:    v => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email address.",
+  mobile:   v => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a valid 10-digit mobile number.",
+  accountHolderName: v => v === "" ? "Enter the account holder name." : (/^[A-Za-z\s]+$/.test(v) ? "" : "Only letters and spaces (no dots, numbers or symbols)."),
+  accountNumber:  v => /^\d{6,20}$/.test(v) ? "" : "Enter a valid account number (digits only).",
+  accountNumber2: v => v === "" ? "Enter the account number again." : (v === $("accountNumber").value.trim() ? "" : "The two account numbers do not match."),
+  ifscCode: v => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.toUpperCase()) ? "" : "Enter a valid 11-character IFSC code (e.g. SBIN0001234)."
+};
+const ruleMsg = id => RULES[id]($(id).value.trim());
+
+/* Check a field when the student leaves it, so mistakes show up early */
+Object.keys(RULES).forEach(id => {
+  const el = $(id);
+  el.addEventListener("blur", () => { if (el.value.trim() !== "") { const m = ruleMsg(id); m ? showErr(el, m) : clearErr(el); } });
+  el.addEventListener("input", () => { if (el.classList.contains("is-invalid") && !ruleMsg(id)) clearErr(el); });
+});
+/* Keep typing clean: digits only where digits are expected, IFSC in capitals */
+["mobile", "accountNumber", "accountNumber2"].forEach(id => $(id).addEventListener("input", e => {
+  let c = e.target.value.replace(/\D/g, "");
+  if (id === "mobile" && c.length > 10) c = c.slice(-10);      // pasted "+91 98765 43210" keeps the last 10 digits
+  if (id !== "mobile") c = c.slice(0, 20);
+  if (c !== e.target.value) e.target.value = c;
+}));
+$("ifscCode").addEventListener("input", e => {
+  const c = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11); if (c !== e.target.value) e.target.value = c;
+});
+$("accountNumber").addEventListener("input", () => {
+  const two = $("accountNumber2"); if (two.value.trim() !== "") { const m = ruleMsg("accountNumber2"); m ? showErr(two, m) : clearErr(two); }
+});
+
 function validateForm() {
-  if ($("rollNo").value.trim() === "")      return fail("Enter your roll number.", $("rollNo"));
-  if (!/^[6-9]\d{9}$/.test($("mobile").value.trim())) return fail("Enter a valid 10-digit mobile number.", $("mobile"));
-  if ($("studentName").value.trim() === "") return fail("Enter your name.", $("studentName"));
-  if (!/^\S+@\S+\.\S+$/.test($("email").value.trim())) return fail("Enter a valid email address.", $("email"));
+  for (const id of ["rollNo", "studentName", "email", "mobile"]) { const m = ruleMsg(id); if (m) return fail(m, $(id)); }
   if (!alumniChoice()) return fail("Choose Yes or No for alumni membership.", $("alumniChoice"));
 
-  if (!$("allToScgp").checked) {
-    for (const f of donationFields()) {
-      if (f.value.trim() === "") continue;
-      if (!/^\d+(\.\d{1,2})?$/.test(f.value.trim())) return fail("Invalid amount " + f.value + ". Enter numbers only.", f);
-      if (Number(f.value) < MIN_DONATION) return fail("The minimum gift is " + inr(MIN_DONATION) + ". Enter " + inr(MIN_DONATION) + " or more, or leave the box empty.", f);
-    }
-    if (typedTotal() > remaining()) return fail("Your gifts cannot be more than your refundable amount (" + inr(remaining()) + ").", $("don_scgp"));
+  for (const f of donationFields()) {
+    if (f.value.trim() === "") continue;
+    if (!/^\d+(\.\d{1,2})?$/.test(f.value.trim())) return fail("Invalid amount " + f.value + ". Enter numbers only.", f);
+    if (Number(f.value) < MIN_DONATION) return fail("The minimum gift is " + inr(MIN_DONATION) + ". Enter " + inr(MIN_DONATION) + " or more, or leave the box empty.", f);
   }
+  if (typedTotal() > remaining()) return fail("Your gifts cannot be more than your refundable amount (" + inr(remaining()) + ").", $("don_scgp"));
 
-  const holder = $("accountHolderName");
-  if (holder.value.trim() === "") return fail("Enter the account holder name.", holder);
-  if (!/^[A-Za-z\s]+$/.test(holder.value.trim())) return fail("The account holder name can have only letters and spaces (no dots, numbers or symbols).", holder);
+  { const m = ruleMsg("accountHolderName"); if (m) return fail(m, $("accountHolderName")); }
   if (!$("bankName").value) return fail("Choose your bank.", $("bankNameBtn") || $("bankName"));
-  if (!/^\d{6,20}$/.test($("accountNumber").value.trim())) return fail("Enter a valid account number (digits only).", $("accountNumber"));
-  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test($("ifscCode").value.trim().toUpperCase())) return fail("Enter a valid 11-character IFSC code (e.g. SBIN0001234).", $("ifscCode"));
+  for (const id of ["ifscCode", "accountNumber", "accountNumber2"]) { const m = ruleMsg(id); if (m) return fail(m, $(id)); }
   return true;
 }
 
@@ -967,7 +1040,7 @@ function buildRow() {
     ["Alumni Membership Deduction", alumniFee()],
     ["Entire Remaining Deposit to SCGP", all ? "Yes" : "No"]
   ];
-  donationFields().forEach(f => row.push([f.dataset.head, f.id === "don_scgp" && all ? remaining() : (v(f.id) || "0")]));
+  donationFields().forEach(f => row.push([f.dataset.head, f.id === "don_scgp" && all ? allScgp() : (v(f.id) || "0")]));
   row.push(
     ["Total Donations", donationTotal()],
     ["Final Refundable Amount", refundToYou()],
@@ -981,6 +1054,7 @@ function buildRow() {
 
 $("isrForm").addEventListener("reset", () => setTimeout(() => {
   document.querySelectorAll(".is-invalid").forEach(e => e.classList.remove("is-invalid"));
+  document.querySelectorAll(".err").forEach(e => e.remove());
   refresh();
 }, 0));
 
@@ -1000,7 +1074,7 @@ $("isrForm").addEventListener("submit", async function (e) {
     $("doneBox").style.display = "flex";
     window.scrollTo({ top: 0 });
   } catch (err) {
-    alert("Could not submit right now. Check your internet connection and try again.");
+    toast("Could not submit right now. Check your internet connection and try again.");
   } finally {
     btn.disabled = false; btn.textContent = "Submit refund details";
   }
