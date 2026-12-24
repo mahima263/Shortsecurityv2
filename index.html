@@ -506,6 +506,11 @@
     .foot-art img{right:calc(-1 * clamp(22px,3vw,48px) - 84px)}
     @media(max-width:991px){ .foot-art img{right:-70px} }
     @media(max-width:700px){ .foot-art{min-height:0} .foot-art img{right:-48px;bottom:-36px} }
+
+    /* Tick box now sits below Other Purpose */
+    .give .all-wrap{margin-top:16px;padding-top:14px;border-top:1px solid rgba(198,159,92,.55)}
+    .give .all-wrap .allbox{margin-top:0}
+    .give .all-wrap .all-note{margin:8px 0 0 34px;font-size:13.5px;line-height:1.4;color:var(--mist);font-weight:500}
   </style>
 </head>
 <body>
@@ -596,11 +601,6 @@
           <div class="amt"><input class="in donation" type="number" min="1000" step="100" inputmode="numeric" id="don_scgp" name="don_scgp"
                data-head="Senior Class Gift Programme" aria-label="Senior Class Gift Programme, other amount" placeholder="Custom amount"></div>
         </div>
-        <label class="allbox" id="allBox" for="allToScgp">
-          <input type="checkbox" id="allToScgp" name="allToScgp">
-          <span>I agree to contribute all the remaining caution deposit, after deducting all applicable fines and penalties, towards the Senior Class Gift Programme (SCGP).</span>
-        </label>
-        <p class="all-note" id="allNote" role="status" hidden></p>
         </div>
       </div>
 
@@ -620,6 +620,14 @@
           <div class="cause"><label for="don_dcf">Dean’s Capital Fund (DOSA)</label>
             <div class="amt"><input class="in donation" type="number" min="1000" step="100" inputmode="numeric" id="don_dcf" name="don_dcf" data-head="Dean’s Capital Fund (DOSA)" placeholder="Min 1000"></div></div>
         </div>
+      </div>
+
+      <div class="all-wrap">
+        <label class="allbox" id="allBox" for="allToScgp">
+          <input type="checkbox" id="allToScgp" name="allToScgp">
+          <span>I agree to contribute all the remaining caution deposit, after deducting all applicable fines and penalties, towards the Senior Class Gift Programme (SCGP).</span>
+        </label>
+        <p class="all-note" id="allNote" role="status" hidden></p>
       </div>
       </div>
     </section>
@@ -812,7 +820,7 @@ function refresh() {
   $("don_scgp").placeholder = all ? "All remaining: " + inr(allScgp()) : "Custom amount";
   $("allNote").hidden = !all;
   $("allNote").textContent = allScgp() > 0
-    ? inr(allScgp()) + " will go to the Senior Class Gift Programme." + (otherTotal() > 0 ? " Your other gifts stay as entered." : " You can still give to the purposes below.")
+    ? inr(allScgp()) + " will go to the Senior Class Gift Programme." + (otherTotal() > 0 ? " Your other gifts stay as entered." : " You can still give to the purposes above.")
     : "Your other gifts already use the full " + inr(remaining()) + ", so nothing is left for the Senior Class Gift Programme.";
   document.querySelectorAll(".chip").forEach(c => {
     c.disabled = all;
